@@ -5,11 +5,11 @@ The Brownfield Cartographer is a production-grade codebase intelligence system d
 *** 📦 Installation ***
 ** Prerequisites **
 
-# Python 3.10 or higher
+# Python 3.12 or higher
 
 # Git
 
-# Groq API key for LLM features
+# NVIDIA API key for LLM features
 
 
 Quick Install
@@ -48,14 +48,14 @@ uv pip install -e .
 # Create a .env file in the project root:
 # bash
 
-# Get your API key from <https://console.groq.com>
+# Get your API key from <https://build.nvidia.com>
 
-# GROQ_API_KEY=gsk_your_api_key_here
+# NVIDIA_API_KEY=nvapi_your_api_key_here
 
 # Optional: Configure models
 
-# FAST_MODEL=mixtral-8x7b-32768
-# EXPENSIVE_MODEL=llama2-70b-4096
+# LLM_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
+# EMBEDDING_MODEL=all-MiniLM-L6-v2
 
 
 

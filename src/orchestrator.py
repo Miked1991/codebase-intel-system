@@ -85,11 +85,11 @@ class Orchestrator:
         print("PHASE 3: Semanticist Agent - LLM Semantic Analysis")
         print("-"*40)
         
-        groq_key = os.getenv('GROQ_API_KEY')
-        self.semanticist = SemanticistAgent(str(self.repo_path), groq_key)
+        nvidia_key = os.getenv('NVIDIA_API_KEY')
+        self.semanticist = SemanticistAgent(str(self.repo_path), nvidia_key)
         
         # Only run if we have API key
-        if groq_key:
+        if nvidia_key:
             modules = self.semanticist.analyze(modules)
             
             # Generate day-one answers
@@ -97,7 +97,7 @@ class Orchestrator:
                 modules, lineage_graph
             )
         else:
-            print("⚠️  No GROQ_API_KEY found. Skipping semantic analysis.")
+            print("⚠️  No NVIDIA_API_KEY found. Skipping semantic analysis.")
             day_one_answers = {}
         
         # Phase 4: Archivist - Living Documentation

@@ -69,11 +69,11 @@ class RateLimiter:
 class SemanticistAgent:
     """Agent responsible for LLM-powered semantic understanding with rate limiting."""
     
-    def __init__(self, repo_path: str, groq_api_key: Optional[str] = None):
+    def __init__(self, repo_path: str, nvidia_api_key: Optional[str] = None):
         self.repo_path = Path(repo_path)
         
         # Get API key from parameter or environment
-        self.groq_api_key = groq_api_key or os.getenv('GROQ_API_KEY')
+        self.nvidia_api_key = nvidia_api_key or os.getenv('NVIDIA_API_KEY')
         
         # Validate API key
         self.api_key_valid = self._validate_api_key()
@@ -107,7 +107,7 @@ class SemanticistAgent:
         
         if not self.api_key_valid:
             print("⚠️  SemanticistAgent initialized with INVALID API key")
-            print("    To fix: Get a valid API key from https://console.groq.com")
+            print("    To fix: Get a valid API key from https://build.nvidia.com")
     
     def _validate_api_key(self) -> bool:
         """
@@ -116,33 +116,33 @@ class SemanticistAgent:
         Returns:
             True if API key appears valid, False otherwise
         """
-        if not self.groq_api_key:
-            print("❌ No GROQ_API_KEY found in environment or parameters")
+        if not self.nvidia_api_key:
+            print("❌ No NVIDIA_API_KEY found in environment or parameters")
             return False
         
         # Check if it's the placeholder
-        if self.groq_api_key == 'your_actual_groq_api_key_here':
+        if self.nvidia_api_key == 'your_actual_nvidia_api_key_here':
             print("❌ Invalid API Key: Using placeholder key")
-            print("   Please get a real API key from https://console.groq.com")
+            print("   Please get a real API key from https://build.nvidia.com")
             return False
         
         # Check if it's the example fake key
-        if self.groq_api_key == 'gsk_your_actual_key_here':
+        if self.nvidia_api_key == 'nvapi_your_actual_key_here':
             print("❌ Invalid API Key: Using example placeholder")
             return False
         
-        # Check length (Groq API keys are typically long, starting with 'gsk_')
-        if len(self.groq_api_key) < 20:
-            print(f"⚠️  API key seems too short ({len(self.groq_api_key)} chars)")
+        # Check length (NVIDIA API keys are typically long, starting with 'nvapi_')
+        if len(self.nvidia_api_key) < 20:
+            print(f"⚠️  API key seems too short ({len(self.nvidia_api_key)} chars)")
             return False
         
-        # Check if it starts with gsk_ (Groq API keys format)
-        if not self.groq_api_key.startswith('gsk_'):
-            print("⚠️  API key doesn't start with 'gsk_' - may be invalid")
+        # Check if it starts with nvapi_ (NVIDIA API keys format)
+        if not self.nvidia_api_key.startswith('nvapi_'):
+            print("⚠️  API key doesn't start with 'nvapi_' - may be invalid")
         
         # Mask for display
-        masked = self._mask_api_key(self.groq_api_key)
-        print(f"✅ GROQ_API_KEY found: {masked}")
+        masked = self._mask_api_key(self.nvidia_api_key)
+        print(f"✅ NVIDIA_API_KEY found: {masked}")
         
         return True
     
@@ -228,8 +228,8 @@ class SemanticistAgent:
         # Check API key
         if not self.api_key_valid:
             print("⚠️  Invalid API key. Skipping LLM analysis.")
-            print("    To fix: Get a valid API key from https://console.groq.com")
-            print("    Then update your .env file with: GROQ_API_KEY=your_actual_key")
+            print("    To fix: Get a valid API key from https://build.nvidia.com")
+            print("    Then update your .env file with: NVIDIA_API_KEY=your_actual_key")
             return modules
         
         # Generate purpose statements for Python modules with rate limiting
@@ -293,8 +293,8 @@ class SemanticistAgent:
             # Check for authentication errors
             if self._is_auth_error(e):
                 print(f"❌ AUTHENTICATION ERROR: Invalid API key")
-                print("   Please check your GROQ_API_KEY in .env file")
-                print("   Get a new key at: https://console.groq.com/keys")
+                print("   Please check your NVIDIA_API_KEY in .env file")
+                print("   Get a new key at: https://build.nvidia.com")
                 self.invalid_key_detected = True
                 self.disabled = True
             else:
@@ -306,7 +306,7 @@ class SemanticistAgent:
     
     def _generate_purpose_with_retry(self, module: ModuleNode, max_retries: int = 3) -> Optional[str]:
         """Generate purpose statement with retry logic and rate limiting."""
-        if not self.groq_api_key:
+        if not self.nvidia_api_key:
             return None
         
         for attempt in range(max_retries):
@@ -326,26 +326,25 @@ class SemanticistAgent:
                 
                 # Estimate tokens and check budget
                 tokens = self.context_budget.estimate_tokens(content)
-                if not self.context_budget.can_call(tokens, "llama-3.1-8b-instant"):
+                if not self.context_budget.can_call(tokens, "nvidia/nemotron-3.5-super-vl-120b-a12b"):
                     print(f"⚠️  Budget exceeded for {module.path}, skipping")
                     return None
                 
                 # Import here to avoid dependency issues
-                from langchain_groq import ChatGroq
+                from langchain_nvidia_ai_endpoints import ChatNVIDIA
                 from langchain_core.messages import HumanMessage, SystemMessage
                 
-                # Initialize Groq with proper error handling
+                # Initialize NVIDIA with proper error handling
                 try:
-                    llm = ChatGroq(
+                    llm = ChatNVIDIA(
                         temperature=0.1,
-                        api_key=self.groq_api_key,  # Can be string directly
-                        model="llama-3.1-8b-instant",
-                        max_retries=2,
+                        api_key=self.nvidia_api_key,  # Can be string directly
+                        model="nvidia/nemotron-3.5-super-vl-120b-a12b",
                         timeout=30
                     )
                 except Exception as e:
                     if "api_key" in str(e).lower():
-                        print(f"❌ Error initializing Groq: Invalid API key format")
+                        print(f"❌ Error initializing NVIDIA: Invalid API key format")
                         self.invalid_key_detected = True
                     raise
                 
@@ -366,7 +365,7 @@ class SemanticistAgent:
                 self.context_budget.track_usage(
                     str(human_message.content),
                     response.content,
-                    "llama-3.1-8b-instant"
+                    "nvidia/nemotron-3.5-super-vl-120b-a12b"
                 )
                 
                 return response.content.strip()
@@ -499,11 +498,11 @@ class SemanticistAgent:
         
         if not self.api_key_valid or self.disabled:
             return {
-                "1": "**Primary Data Ingestion Path**\n\nAPI key not configured or invalid. Set a valid GROQ_API_KEY in .env file to enable this feature.",
-                "2": "**Critical Output Datasets**\n\nAPI key not configured or invalid. Set a valid GROQ_API_KEY in .env file to enable this feature.",
-                "3": "**Blast Radius Analysis**\n\nAPI key not configured or invalid. Set a valid GROQ_API_KEY in .env file to enable this feature.",
-                "4": "**Business Logic Distribution**\n\nAPI key not configured or invalid. Set a valid GROQ_API_KEY in .env file to enable this feature.",
-                "5": "**Change Velocity**\n\nAPI key not configured or invalid. Set a valid GROQ_API_KEY in .env file to enable this feature."
+                "1": "**Primary Data Ingestion Path**\n\nAPI key not configured or invalid. Set a valid NVIDIA_API_KEY in .env file to enable this feature.",
+                "2": "**Critical Output Datasets**\n\nAPI key not configured or invalid. Set a valid NVIDIA_API_KEY in .env file to enable this feature.",
+                "3": "**Blast Radius Analysis**\n\nAPI key not configured or invalid. Set a valid NVIDIA_API_KEY in .env file to enable this feature.",
+                "4": "**Business Logic Distribution**\n\nAPI key not configured or invalid. Set a valid NVIDIA_API_KEY in .env file to enable this feature.",
+                "5": "**Change Velocity**\n\nAPI key not configured or invalid. Set a valid NVIDIA_API_KEY in .env file to enable this feature."
             }
         
         # Apply rate limiting
@@ -514,14 +513,13 @@ class SemanticistAgent:
         
         try:
             # Use expensive model for synthesis
-            from langchain_groq import ChatGroq
+            from langchain_nvidia_ai_endpoints import ChatNVIDIA
             from langchain_core.messages import HumanMessage, SystemMessage
             
-            llm = ChatGroq(
+            llm = ChatNVIDIA(
                 temperature=0.1,
-                api_key=self.groq_api_key,
-                model="llama-3.1-8b-instant",
-                max_retries=2,
+                api_key=self.nvidia_api_key,
+                model="nvidia/nemotron-3.5-super-vl-120b-a12b",
                 timeout=60
             )
             
@@ -577,11 +575,11 @@ class SemanticistAgent:
                 self.invalid_key_detected = True
                 self.disabled = True
                 return {
-                    "1": "**Authentication Error**\n\nInvalid API key. Please check your GROQ_API_KEY in .env file.",
-                    "2": "**Authentication Error**\n\nInvalid API key. Please check your GROQ_API_KEY in .env file.",
-                    "3": "**Authentication Error**\n\nInvalid API key. Please check your GROQ_API_KEY in .env file.",
-                    "4": "**Authentication Error**\n\nInvalid API key. Please check your GROQ_API_KEY in .env file.",
-                    "5": "**Authentication Error**\n\nInvalid API key. Please check your GROQ_API_KEY in .env file."
+                    "1": "**Authentication Error**\n\nInvalid API key. Please check your NVIDIA_API_KEY in .env file.",
+                    "2": "**Authentication Error**\n\nInvalid API key. Please check your NVIDIA_API_KEY in .env file.",
+                    "3": "**Authentication Error**\n\nInvalid API key. Please check your NVIDIA_API_KEY in .env file.",
+                    "4": "**Authentication Error**\n\nInvalid API key. Please check your NVIDIA_API_KEY in .env file.",
+                    "5": "**Authentication Error**\n\nInvalid API key. Please check your NVIDIA_API_KEY in .env file."
                 }
             
             return {

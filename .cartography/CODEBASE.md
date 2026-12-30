@@ -1,89 +1,82 @@
 # CODEBASE.md - Living Architecture Context
 
-*Generated: 2026-03-14 23:44:34*
+*Generated: 2026-12-30 08:59:02*
 
 ## 🏗️ Architecture Overview
 
-**Total Modules:** 1165
-**Languages:** python (209), sql (610), yaml (311), unknown (35)
-**Datasets:** 863
-**Transformations:** 496
+**Total Modules:** 21065
+**Languages:** python (20929), yaml (6), javascript (22), unknown (108)
+**Datasets:** 385
+**Transformations:** 1326
 
 **Domain Distribution:**
-- monitoring: 2 modules
-- ingestion: 5 modules
-- analytics: 2 modules
-- transformation: 8 modules
-- core_business: 3 modules
-- critical_path: 1145 modules
+- analytics: 3 modules
+- monitoring: 8 modules
+- core_business: 4 modules
+- ingestion: 2 modules
+- transformation: 3 modules
+- critical_path: 21045 modules
 
 ## 🎯 Critical Path (Top Modules by PageRank)
 
-- **dg_projects\canvas\canvas_tests\__init__.py**
-- **dg_projects\canvas\canvas\assets\canvas.py**
-- **dg_projects\canvas\canvas\assets\__init__.py**
-- **dg_projects\canvas\canvas\defs\__init__.py**
-- **dg_projects\canvas\canvas\lib\canvas.py**
+- **.venv\Lib\site-packages\aiohappyeyeballs\types.py**
+- **.venv\Lib\site-packages\aiohappyeyeballs\utils.py**
+- **.venv\Lib\site-packages\aiohappyeyeballs\_staggered.py**
+- **.venv\Lib\site-packages\aiohappyeyeballs\__init__.py**
+- **.venv\Lib\site-packages\aiohttp\abc.py**
 
 ## 💾 Data Sources & Sinks
 
 **Source Datasets (Entry Points):**
-- page_and_video
-- problems_events
-- page_views_table
-- page_video_problems
-- video_pre_query
+- path/to/your/myfile.parquet
+- read_csv
+- file.csv
+- file.parquet
+- read_parquet
 
 **Sink Datasets (Exit Points):**
-- open_learning
-- afact_video_engagement
-- dim_platform
-- tfact_course_navigation_events
-- tfact_studentmodule_problems
+- to_jsonable_python
+- to
+- this
+- vae/config.json
+- text_encoder/config.json
 
 ## ⚠️ Known Technical Debt
 
 **Dead Code Candidates:**
-- bin\dbt-create-staging-models.py
-- bin\dbt-local-dev.py
-- bin\uv-operations.py
-- dg_deployments\reconcile_edxorg_partitions.py
-- dg_projects\__init__.py
+- main.py
+- src\cli.py
+- src\orchestrator.py
+- src\__init__.py
+- .venv\Scripts\activate_this.py
 
 **Documentation Drift:**
 
 ## 📈 High-Velocity Files (Last 30 days)
 
-- **.pre-commit-config.yaml**: 1 changes
-- **build.yaml**: 1 changes
-- **docker-compose.yaml**: 1 changes
-- **renovate.json**: 1 changes
-- **AGENTS.md**: 1 changes
-- **README.md**: 1 changes
+No change data available or no changes in last 30 days.
 
 ## 📋 Module Purpose Index
 
-- **bin\dbt-create-staging-models.py**: This script automates the generation of dbt sources and staging models by interacting with a dbt project, discovering tables, and creating necessary YAML and SQL files. It provides a command-line interface to customize the generation process based on schema, prefix, and other parameters. The script can be used to streamline the development and maintenance of data pipelines in a dbt environment.
-- **bin\dbt-local-dev.py**: This code is a unified CLI tool for local dbt development with DuckDB + Iceberg, providing commands for registering AWS Glue Iceberg tables as DuckDB views, testing Glue/Iceberg connectivity, and cleaning up Trino development schemas. The tool enables developers to streamline their local development workflow, ensuring seamless integration with AWS Glue and Trino.
-- **bin\uv-operations.py**: This script automates the execution of uv commands across all code locations in the dg_projects directory, discovering and processing directories containing a pyproject.toml file. It provides options for verbose output and error handling, allowing users to customize the execution process. The script is designed to streamline the uv command workflow for developers working with multiple code locations.
-- **dg_deployments\reconcile_edxorg_partitions.py**: This script reconciles and corrects invalid course IDs in edxorg archive asset partitions and S3 objects, ensuring consistency and accuracy in course data. It identifies and fixes course ID discrepancies in various asset types, including course structures, course XML, and database tables, by updating partition keys and S3 object paths. The script also deletes invalid dynamic partition keys, maintaining data integrity and organization.
-- **dg_projects\__init__.py**: This code serves as the entry point for the dg_projects package, providing a centralized location for importing and initializing project-related functionality. It enables developers to easily access and utilize project-specific modules and classes. By defining this package, it facilitates a structured and organized approach to project development and maintenance.
-- **bin\utils\chunk_tracking_logs_by_day.py**: This script is designed to reorganize tracking logs stored in Amazon S3 by chunking them by date, allowing for consistent path formatting across time boundaries. It takes a source bucket and a destination bucket as input, and processes files in the root of the source bucket to be located in path prefixes that are chunked by date. The script can be run in various modes, including dry run, destructive copy, and cleanup, to accommodate different use cases.
-- **dg_projects\b2b_organization\__init__.py**: This module serves as a package initializer for the B2B Organization component, providing a centralized entry point for related functionality and dependencies. It enables the organization's business logic and data management to be accessed and utilized by other components within the system. This module facilitates the integration and reuse of B2B Organization-related code across the application.
-- **dg_projects\student_risk_probability\__init__.py**: This code is part of a module that calculates and manages student risk probability, providing a framework for assessing and analyzing the likelihood of students' academic success or failure. It likely integrates with other systems to gather relevant data and generate insights for educational institutions or administrators. The module's primary function is to support data-driven decision making in student risk management.
-- **dg_projects\b2b_organization\b2b_organization\definitions.py**: This code defines a data export pipeline for B2B organization data, which involves exporting data from a Vault storage system to an S3 bucket. The pipeline is designed to be environment-agnostic, with configuration options for different environments such as development, testing, and production.
-- **dg_projects\b2b_organization\b2b_organization\__init__.py**: This module serves as the entry point for the B2B Organization application, providing a foundation for organizing and managing business-to-business relationships and interactions. It enables the creation and management of organizational structures, customer relationships, and associated business processes. By establishing a centralized framework, this module facilitates efficient and effective B2B operations.
-- **dg_projects\b2b_organization\b2b_organization_tests\__init__.py**: This code serves as the entry point for a test suite, providing a centralized location for importing and organizing test modules within the B2B Organization project. It enables the execution of comprehensive tests to ensure the correctness and reliability of the B2B Organization functionality.
-- **dg_projects\b2b_organization\b2b_organization\assets\data_export.py**: This code exports organization administration data from a database, filters the data by a specific organization key, and stores the filtered data in a CSV file on S3, along with metadata about the export, including the number of rows, file size, and timestamp. The exported data is versioned using a SHA-256 hash of the file contents.
-- **dg_projects\b2b_organization\b2b_organization\assets\__init__.py**: This code is an empty initialization file for a Python package, likely used to define the package's namespace and provide a central location for importing sub-modules. It serves as a placeholder for future development and organization of the package's functionality.
-- **dg_projects\b2b_organization\b2b_organization\defs\__init__.py**: This code defines the initialization and setup for the B2B Organization module, providing a foundation for its functionality and integration with other components. It establishes the necessary configurations and dependencies required for the module to operate effectively. This module is a critical component in the overall B2B system architecture.
-- **dg_projects\b2b_organization\b2b_organization\partitions\b2b_organization.py**: This code defines a dynamic partitioning scheme for a data asset, allowing for the efficient processing and storage of large datasets related to B2B organizations. The partitioning scheme enables scalable data management and analysis. It facilitates the organization and querying of B2B organization data.
-- **dg_projects\b2b_organization\b2b_organization\partitions\__init__.py**: This code defines the initialization and setup for the B2B Organization partitions, providing a foundation for data partitioning and organization within the B2B system. It establishes the necessary structures and relationships for efficient data management and scalability. This module serves as a critical component in maintaining data integrity and consistency across the B2B Organization.
-- **dg_projects\b2b_organization\b2b_organization\sensors\b2b_organization.py**: This code defines a data sensor that periodically queries a database for a list of B2B organizational customers and triggers data exports for each organization, updating dynamic partitions as necessary. The sensor runs daily and is designed to ensure data freshness and consistency in a data warehouse.
-- **dg_projects\b2b_organization\b2b_organization\sensors\__init__.py**: This code serves as the entry point for the B2B Organization sensors module, providing a centralized location for importing and initializing various sensor-related functionality. It enables the integration of sensor data into the B2B Organization system, facilitating data-driven decision-making and business insights.
-- **dg_projects\canvas\canvas\definitions.py**: Here is a 2-3 sentence purpose statement explaining what this code does:
+- **main.py**: This script launches the Brownfield Cartographer system to analyze the current repository and generate intelligence about its codebase. It initializes the analysis orchestrator and executes the full pipeline to produce insights into the existing code's structure and characteristics.
+- **src\cli.py**: Provides an interactive terminal interface for exploring and analyzing legacy codebases using the Brownfield Cartographer. It enables developers and architects to visualize dependencies, trace component lineage, assess change impact, and locate critical system elements through a rich command set.
+- **src\orchestrator.py**: The Orchestrator coordinates a multi-agent pipeline that analyzes software repositories to produce codebase intelligence for understanding complex brownfield systems. It surveys static structure, traces data lineage, and performs semantic analysis to build a comprehensive knowledge graph. This enables teams to visualize dependencies, data transformations, and code semantics through full or incremental analysis modes.
+- **src\__init__.py**: This file marks the `src` directory as a Python package, enabling modular organization of the application's source code. It allows other components to import modules from this directory, supporting a structured and maintainable codebase.
+- **tests\test_hydrologist.py**: This test suite validates the hydrologist component's ability to accurately model and analyze water-related processes. It ensures hydrological calculations and behaviors produce reliable results across expected scenarios.
+- **tests\test_semanticist.py**: This test suite validates the Semanticist component's ability to accurately interpret and process semantic meaning across inputs. It ensures the module produces consistent, reliable results, supporting dependable meaning-based functionality in the application.
+- **tests\test_surveyor.py**: This file contains automated tests for the surveyor module, validating its behavior and correctness. It ensures the surveyor component meets functional requirements and handles expected inputs properly.
+- **tests\__init__.py**: This file initializes the tests directory as a Python package, enabling test modules to be imported and discovered collectively. It supports the organization and execution of automated tests within the project's testing framework.
+- **.venv\Scripts\activate_this.py**: This script activates a Python virtual environment inside an already-running interpreter process, allowing scripts to use that environment's isolated packages and executables without launching a new Python instance. It configures environment variables and import paths so the current process resolves dependencies from the virtual environment's library directory.
+- **.venv\Lib\site-packages\isympy.py**: This code provides an interactive shell environment for symbolic mathematics using the SymPy library, allowing users to quickly experiment with algebraic expressions as an interactive calculator. It pre-configures common mathematical symbols and functions with pretty-printing enabled, and supports optional IPython integration and command-line customization of console behavior and output formatting.
+- **.venv\Lib\site-packages\jsonpatch.py**: This module implements the JSON Patch format (RFC 6902) to apply incremental modifications to JSON documents. It allows applications to transform structured JSON data through operations such as adding, removing, replacing, or testing values at specific paths. This enables dynamic configuration updates, API payload manipulation, and synchronization of JSON state across systems.
+- **.venv\Lib\site-packages\jsonpatch_cli.py**: This code implements command-line utilities for differencing and patching JSON documents. The `jsondiff` command compares two JSON files and outputs a JSON Patch describing the changes between them, while the `jsonpatch` command applies a patch to transform an original JSON document. Together they enable users to identify modifications and apply structured updates to JSON data directly from the terminal.
+- **.venv\Lib\site-packages\jsonpointer.py**: This module implements the JSON Pointer syntax (RFC 6901) to identify and access specific nodes within JSON documents. It enables applications to resolve pointers to retrieve or update values in nested JSON structures, supporting targeted modifications at arbitrary paths within a document.
+- **.venv\Lib\site-packages\jupyter.py**: This script serves as the primary command-line entry point for launching Jupyter applications. It delegates execution to Jupyter's core command handler to process user arguments and start the appropriate Jupyter interface or tool.
+- **.venv\Lib\site-packages\langchain_nvidia.py**: This module bridges NVIDIA's AI endpoints with the LangChain framework, allowing applications to access advanced models for conversational AI, semantic understanding, and text generation. It enables capabilities such as context-aware chat, semantic search and reranking, and code completion, supporting business use cases like customer support, information retrieval, and automated software development.
+- **.venv\Lib\site-packages\load_dotenv.py**: This module conditionally loads environment variables from a .env file based on the LOAD_DOTENV environment variable. It enables applications to inject configuration from environment files only when explicitly activated, supporting environment-specific deployment settings without hardcoding dotenv initialization.
+- **.venv\Lib\site-packages\pylab.py**: This module serves as a compatibility shim that exposes Matplotlib's MATLAB-style plotting interface through the `pylab` namespace. It enables existing scripts and interactive workflows to access plotting functionality without importing directly from Matplotlib. By re-exporting Matplotlib's API, it supports seamless data visualization integration across codebases.
+- **.venv\Lib\site-packages\threadpoolctl.py**: This module provides utilities to inspect and dynamically limit the number of threads used by native thread-pool libraries such as BLAS and OpenMP. It helps Python applications avoid thread oversubscription and performance conflicts when multiple parallel numerical libraries run concurrently in the same process.
+- **.venv\Lib\site-packages\typing_extensions.py**: This module extends Python's static type system by backporting newer typing features and offering experimental type constructs for older Python versions. It allows development teams to use advanced type annotations—such as type guards, type aliases, and typed dictionaries—while maintaining compatibility across different interpreter releases.
+- **.venv\Lib\site-packages\aiohappyeyeballs\impl.py**: Establishes reliable TCP connections to remote servers by attempting connections across multiple network addresses and selecting the fastest successful route. This minimizes connection latency and improves availability for clients connecting to dual-stack hosts.
 
-This code defines a data pipeline that exports Canvas course content and metadata for specified course IDs, utilizing a Google Sheet to determine the course IDs to process. The pipeline is scheduled to run every 6 hours, and it utilizes a Vault for authentication and a Google Service Account for interacting with the Google Sheet. The exported data is stored in an S3 bucket.
-- **dg_projects\canvas\canvas\__init__.py**: This code serves as the entry point for the Canvas module, providing a foundation for interacting with the Canvas learning management system. It enables users to manage courses, assignments, and other educational content within the Canvas platform. By utilizing this module, developers can streamline their integration with Canvas and enhance their educational applications.
-
-... and 1145 more modules
+... and 21045 more modules

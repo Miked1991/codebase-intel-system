@@ -1,7 +1,7 @@
 [project]
 name = "codebase-intelligence"
 version = "0.1.0"
-description = "Add your description here"
+description = "Brownfield Cartographer - Codebase intelligence system for static analysis, data lineage, and LLM-powered semantic understanding"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

@@ -143,7 +143,7 @@ class Orchestrator:
         state_path = self.output_dir / "orchestrator_state.json"
         
         state = {
-            "analysis_time": self.analysis_time.isoformat(),
+            "analysis_time": self.analysis_time.isoformat() if self.analysis_time else None,
             "last_commit": self.git_analyzer.get_current_commit(),
             "repo_path": str(self.repo_path)
         }

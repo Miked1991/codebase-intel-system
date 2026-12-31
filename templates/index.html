@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brownfield Cartographer - Codebase Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        nvidia: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        slate: {
+                            950: '#020617',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'spin-slow': 'spin 3s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .code-block {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+        .step-pending { background: #e2e8f0; color: #64748b; }
+        .step-active { background: #0ea5e9; color: white; box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.3); }
+        .step-complete { background: #10b981; color: white; }
+        .step-error { background: #ef4444; color: white; }
+        .progress-bar {
+            height: 0.5rem;
+            border-radius: 9999px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #0ea5e9, #0284c7);
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+        .markdown-content {
+            line-height: 1.6;
+        }
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            font-weight: 600;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: #1e293b;
+        }
+        .markdown-content h1 { font-size: 1.5rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
+        .markdown-content h2 { font-size: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.3rem; }
+        .markdown-content h3 { font-size: 1.125rem; color: #334155; }
+        .markdown-content p { margin-bottom: 1rem; color: #475569; }
+        .markdown-content ul, .markdown-content ol { margin-bottom: 1rem; padding-left: 1.5rem; }
+        .markdown-content li { margin-bottom: 0.5rem; color: #475569; }
+        .markdown-content code { background: #f1f5f9; padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: #0f172a; }
+        .markdown-content pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin-bottom: 1rem; }
+        .markdown-content pre code { background: transparent; padding: 0; color: inherit; }
+        .markdown-content blockquote { border-left: 4px solid #0ea5e9; padding-left: 1rem; margin-left: 0; color: #64748b; font-style: italic; }
+        .markdown-content table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+        .markdown-content th, .markdown-content td { border: 1px solid #e2e8f0; padding: 0.5rem; text-align: left; }
+        .markdown-content th { background: #f8fafc; font-weight: 600; }
+        .json-viewer {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            overflow-x: auto;
+        }
+        .json-key { color: #94a3b8; }
+        .json-string { color: #a5f3fc; }
+        .json-number { color: #fbbf24; }
+        .json-boolean { color: #c4b5fd; }
+        .json-null { color: #f87171; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-slate-900 to-nvidia-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-map text-white text-sm"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Brownfield Cartographer</h1>
+                        <p class="text-xs text-slate-500">Codebase Intelligence System</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="/" class="text-slate-600 hover:text-nvidia-600 transition-colors">
+                        <i class="fas fa-home"></i> <span class="hidden sm:inline">Home</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero / Input Section -->
+    <section class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="text-3xl font-bold text-slate-900 mb-4">Analyze Any GitHub Repository</h2>
+                <p class="text-slate-600 text-lg">
+                    Paste a GitHub repository URL to run a complete codebase intelligence analysis.
+                    Results are stored in <code class="bg-slate-100 px-1.5 py-0.5 rounded text-sm font-mono">.cartography/</code> and rendered below.
+                </p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-6 md:p-8 shadow-sm">
+                <form id="analyzeForm" onsubmit="handleAnalyze(event)" class="space-y-4">
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <div class="flex-1 relative group">
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Repository URL</label>
+                            <div class="flex items-center">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-nvidia-500 transition-colors">
+                                    <i class="fab fa-github"></i>
+                                </span>
+                                <input
+                                    type="url"
+                                    id="repoUrl"
+                                    placeholder="https://github.com/owner/repo"
+                                    class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-nvidia-500 focus:border-nvidia-500 outline-none transition-all text-slate-900 placeholder-slate-400"
+                                    required
+                                >
+                            </div>
+                            <p class="mt-1 text-xs text-slate-500">Public GitHub repositories only</p>
+                        </div>
+                        <button
+                            type="submit"
+                            id="analyzeBtn"
+                            class="px-8 py-3 bg-gradient-to-r from-nvidia-600 to-nvidia-700 text-white rounded-xl font-semibold hover:from-nvidia-500 hover:to-nvidia-600 focus:outline-none focus:ring-2 focus:ring-nvidia-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                        >
+                            <i class="fas fa-rocket"></i> <span id="btnText">Analyze Repository</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Progress Section -->
+    <div id="progressSection" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="glass-panel rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-slate-900 flex items-center gap-2">
+                    <i class="fas fa-cogs text-nvidia-500"></i> Analysis Progress
+                </h3>
+                <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Pending</span>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-slate-600" id="progressLabel">Initializing...</span>
+                        <span class="text-nvidia-600 font-mono" id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <!-- Steps -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                    <div class="text-center p-3 rounded-lg bg-slate-50 border border-slate-100" id="step1">
+                        <div class="step-badge step-pending mx-auto mb-2">1</div>
+                        <p class="text-xs text-slate-600 font-medium">Clone</p>
+                    </div>
+                    <div class="text-center p-3 rounded-lg bg-slate-50 border border-slate-100" id="step2">
+                        <div class="step-badge step-pending mx-auto mb-2">2</div>
+                        <p class="text-xs text-slate-600 font-medium">Survey</p>
+                    </div>
+                    <div class="text-center p-3 rounded-lg bg-slate-50 border border-slate-100" id="step3">
+                        <div class="step-badge step-pending mx-auto mb-2">3</div>
+                        <p class="text-xs text-slate-600 font-medium">Lineage</p>
+                    </div>
+                    <div class="text-center p-3 rounded-lg bg-slate-50 border border-slate-100" id="step4">
+                        <div class="step-badge step-pending mx-auto mb-2">4</div>
+                        <p class="text-xs text-slate-600 font-medium">Semantic</p>
+                    </div>
+                    <div class="text-center p-3 rounded-lg bg-slate-50 border border-slate-100" id="step5">
+                        <div class="step-badge step-pending mx-auto mb-2">5</div>
+                        <p class="text-xs text-slate-600 font-medium">Archive</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-sm text-slate-500 uppercase font-semibold tracking-wider">Modules Analyzed</p>
+                        <h3 class="text-2xl font-bold text-slate-900" id="statModules">0</h3>
+                    </div>
+                    <div class="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-sm text-slate-500 uppercase font-semibold tracking-wider">Datasets Found</p>
+                        <h3 class="text-2xl font-bold text-slate-900" id="statDatasets">0</h3>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center text-green-600">
+                        <i class="fas fa-database"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-sm text-slate-500 uppercase font-semibold tracking-wider">Transformations</p>
+                        <h3 class="text-2xl font-bold text-slate-900" id="statTransformations">0</h3>
+                    </div>
+                    <div class="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center text-purple-600">
+                        <i class="fas fa-random"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-sm text-slate-500 uppercase font-semibold tracking-wider">Purpose Statements</p>
+                        <h3 class="text-2xl font-bold text-slate-900" id="statPurpose">0</h3>
+                    </div>
+                    <div class="w-10 h-10 bg-nvidia-50 rounded-lg flex items-center justify-center text-nvidia-600">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabbed Results -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="border-b border-slate-200">
+                <nav class="-mb-px flex" id="resultsTabs">
+                    <button
+                        class="tab-btn active px-6 py-4 text-sm font-medium border-b-2 border-nvidia-500 text-nvidia-600 bg-nvidia-50"
+                        data-tab="summary"
+                    >
+                        <i class="fas fa-chart-pie mr-2"></i> Summary
+                    </button>
+                    <button
+                        class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors"
+                        data-tab="day-one"
+                    >
+                        <i class="fas fa-question-circle mr-2"></i> Day-One Questions
+                    </button>
+                    <button
+                        class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors"
+                        data-tab="codebase"
+                    >
+                        <i class="fas fa-file-alt mr-2"></i> CODEBASE.md
+                    </button>
+                    <button
+                        class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors"
+                        data-tab="onboarding"
+                    >
+                        <i class="fas fa-user-graduate mr-2"></i> Onboarding Brief
+                    </button>
+                    <button
+                        class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors"
+                        data-tab="module-graph"
+                    >
+                        <i class="fas sitemap mr-2"></i> Module Graph
+                    </button>
+                    <button
+                        class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors"
+                        data-tab="lineage"
+                    >
+                        <i class="fas fa-project-diagram mr-2"></i> Lineage Graph
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Tab Panels -->
+            <div class="p-6 lg:p-8 min-h-[400px]">
+                <!-- Summary Tab -->
+                <div id="tab-summary" class="tab-panel">
+                    <div class="space-y-6">
+                        <div class="bg-slate-50 rounded-xl p-6 border border-slate-100">
+                            <h3 class="text-lg font-semibold text-slate-900 mb-4">Analysis Summary</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="flex items-center justify-between p-4 bg-white rounded-lg border border-slate-100">
+                                    <span class="text-slate-500 text-sm">Modules Analyzed</span>
+                                    <span class="text-xl font-bold text-slate-900" id="summaryModules">0</span>
+                                </div>
+                                <div class="flex items-center justify-between p-4 bg-white rounded-lg border border-slate-100">
+                                    <span class="text-slate-500 text-sm">Datasets Found</span>
+                                    <span class="text-xl font-bold text-slate-900" id="summaryDatasets">0</span>
+                                </div>
+                                <div class="flex items-center justify-between p-4 bg-white rounded-lg border border-slate-100">
+                                    <span class="text-slate-500 text-sm">Transformations</span>
+                                    <span class="text-xl font-bold text-slate-900" id="summaryTransformations">0</span>
+                                </div>
+                                <div class="flex items-center justify-between p-4 bg-white rounded-lg border border-slate-100">
+                                    <span class="text-slate-500 text-sm">Purpose Statements</span>
+                                    <span class="text-xl font-bold text-slate-900" id="summaryPurpose">0</span>
+                                </div>
+                                <div class="flex items-center justify-between p-4 bg-white rounded-lg border border-slate-100">
+                                    <span class="text-slate-500 text-sm">Doc Drift Flags</span>
+                                    <span class="text-xl font-bold text-slate-900" id="summaryDrift">0</span>
+                                </div>
+                                <div class="flex items-center justify-between p-4 bg-white rounded-lg border border-slate-100">
+                                    <span class="text-slate-500 text-sm">Analysis Time</span>
+                                    <span class="text-xl font-bold text-slate-900" id="summaryTime">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Day-One Questions Tab -->
+                <div id="tab-day-one" class="tab-panel hidden">
+                    <div class="space-y-6" id="dayOneContent">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- CODEBASE.md Tab -->
+                <div id="tab-codebase" class="tab-panel hidden">
+                    <div class="markdown-content" id="codebaseContent">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Onboarding Brief Tab -->
+                <div id="tab-onboarding" class="tab-panel hidden">
+                    <div class="markdown-content" id="onboardingContent">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Module Graph Tab -->
+                <div id="tab-module-graph" class="tab-panel hidden">
+                    <div class="space-y-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-900">Module Dependency Graph</h4>
+                                <p class="text-sm text-slate-500">Interactive module dependency visualization</p>
+                            </div>
+                            <button onclick="downloadGraphJson('module_graph.json', 'module-graph.json')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                                <i class="fas fa-download"></i> Download JSON
+                            </button>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 min-h-[400px] flex items-center justify-center" id="moduleGraphContainer">
+                            <div class="text-slate-400 text-sm">Rendering module graph...</div>
+                        </div>
+                        <div class="json-viewer hidden" id="moduleGraphJsonView">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lineage Graph Tab -->
+                <div id="tab-lineage" class="tab-panel hidden">
+                    <div class="space-y-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-900">Data Lineage Graph</h4>
+                                <p class="text-sm text-slate-500">Interactive data lineage visualization</p>
+                            </div>
+                            <button onclick="downloadGraphJson('lineage_graph.json', 'lineage-graph.json')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                                <i class="fas fa-download"></i> Download JSON
+                            </button>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 min-h-[400px] flex items-center justify-center" id="lineageGraphContainer">
+                            <div class="text-slate-400 text-sm">Rendering lineage graph...</div>
+                        </div>
+                        <div class="json-viewer hidden" id="lineageGraphJsonView">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Error Display -->
+    <div id="errorSection" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-6">
+            <div class="flex items-start gap-4">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-exclamation-circle text-red-500 text-xl mt-0.5"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold text-red-900 mb-2">Analysis Failed</h3>
+                    <p class="text-red-700" id="errorMessage"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        let currentJobId = null;
+        let pollInterval = null;
+
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Update buttons
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active', 'border-nvidia-500', 'text-nvidia-600', 'bg-nvidia-50');
+                    b.classList.add('border-transparent', 'text-slate-500');
+                });
+                btn.classList.remove('border-transparent', 'text-slate-500');
+                btn.classList.add('active', 'border-nvidia-500', 'text-nvidia-600', 'bg-nvidia-50');
+
+                // Show/hide panels
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+                const tabId = 'tab-' + btn.dataset.tab;
+                document.getElementById(tabId).classList.remove('hidden');
+            });
+        });
+
+        async function handleAnalyze(e) {
+            e.preventDefault();
+
+            const url = document.getElementById('repoUrl').value.trim();
+            if (!url) return;
+
+            // UI state
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('btnText').textContent = 'Analyzing...';
+            document.getElementById('progressSection').classList.remove('hidden');
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('errorSection').classList.add('hidden');
+
+            // Reset steps
+            for (let i = 1; i <= 5; i++) {
+                const el = document.getElementById('step' + i);
+                el.querySelector('.step-badge').className = 'step-badge step-pending mx-auto mb-2';
+                el.className = 'text-center p-3 rounded-lg bg-slate-50 border border-slate-100';
+            }
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ repo_url: url })
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                currentJobId = data.job_id;
+                pollInterval = setInterval(pollStatus, 2000);
+            } catch (err) {
+                document.getElementById('analyzeBtn').disabled = false;
+                document.getElementById('btnText').textContent = 'Analyze Repository';
+                alert(err.message);
+            }
+        }
+
+        async function pollStatus() {
+            if (!currentJobId) return;
+
+            try {
+                const response = await fetch(`/api/status/${currentJobId}`);
+                const job = await response.json();
+
+                // Update progress
+                document.getElementById('progressPercent').textContent = job.progress + '%';
+                document.getElementById('progressFill').style.width = job.progress + '%';
+                document.getElementById('progressLabel').textContent = job.message;
+
+                // Update status badge
+                const badge = document.getElementById('statusBadge');
+                badge.textContent = job.status.charAt(0).toUpperCase() + job.status.slice(1);
+                badge.className = 'px-3 py-1 rounded-full text-xs font-semibold';
+                if (job.status === 'completed') {
+                    badge.className += ' bg-green-100 text-green-700';
+                } else if (job.status === 'error') {
+                    badge.className += ' bg-red-100 text-red-700';
+                } else if (job.status === 'analyzing' || job.status === 'cloning') {
+                    badge.className += ' bg-nvidia-100 text-nvidia-700 animate-pulse';
+                } else {
+                    badge.className += ' bg-slate-100 text-slate-600';
+                }
+
+                // Update steps based on progress
+                updateSteps(job.progress, job.status);
+
+                if (job.status === 'completed') {
+                    clearInterval(pollInterval);
+                    document.getElementById('analyzeBtn').disabled = false;
+                    document.getElementById('btnText').textContent = 'Analyze Repository';
+                    loadResults(currentJobId);
+                } else if (job.status === 'error') {
+                    clearInterval(pollInterval);
+                    document.getElementById('analyzeBtn').disabled = false;
+                    document.getElementById('btnText').textContent = 'Analyze Repository';
+                    document.getElementById('errorSection').classList.remove('hidden');
+                    document.getElementById('errorMessage').textContent = job.error || 'Unknown error';
+                }
+            } catch (err) {
+                console.error('Polling error:', err);
+            }
+        }
+
+        function updateSteps(progress, status) {
+            const steps = [
+                { id: 'step1', threshold: 10, name: 'Clone' },
+                { id: 'step2', threshold: 30, name: 'Survey' },
+                { id: 'step3', threshold: 45, name: 'Lineage' },
+                { id: 'step4', threshold: 60, name: 'Semantic' },
+                { id: 'step5', threshold: 80, name: 'Archive' },
+            ];
+
+            steps.forEach((step, idx) => {
+                const el = document.getElementById(step.id);
+                const badge = el.querySelector('.step-badge');
+
+                if (status === 'completed' || progress >= step.threshold + 10) {
+                    badge.className = 'step-badge step-complete mx-auto mb-2';
+                    badge.innerHTML = '<i class="fas fa-check"></i>';
+                    el.className = 'text-center p-3 rounded-lg bg-green-50 border border-green-100';
+                } else if (progress >= step.threshold) {
+                    badge.className = 'step-badge step-active mx-auto mb-2';
+                    el.className = 'text-center p-3 rounded-lg bg-nvidia-50 border border-nvidia-100';
+                } else {
+                    badge.className = 'step-badge step-pending mx-auto mb-2';
+                    badge.textContent = idx + 1;
+                    el.className = 'text-center p-3 rounded-lg bg-slate-50 border border-slate-100';
+                }
+            });
+        }
+
+        async function loadResults(jobId) {
+            try {
+                const response = await fetch(`/api/results/${jobId}`);
+                const results = await response.json();
+
+                // Update stats
+                document.getElementById('statModules').textContent = results.summary.modules_analyzed;
+                document.getElementById('statDatasets').textContent = results.summary.datasets_found;
+                document.getElementById('statTransformations').textContent = results.summary.transformations;
+                document.getElementById('statPurpose').textContent = results.summary.purpose_statements;
+
+                document.getElementById('summaryModules').textContent = results.summary.modules_analyzed;
+                document.getElementById('summaryDatasets').textContent = results.summary.datasets_found;
+                document.getElementById('summaryTransformations').textContent = results.summary.transformations;
+                document.getElementById('summaryPurpose').textContent = results.summary.purpose_statements;
+                document.getElementById('summaryDrift').textContent = results.summary.doc_drift_flags;
+
+                // Show results section
+                document.getElementById('resultsSection').classList.remove('hidden');
+
+                // Populate Day-One answers
+                const dayOneContent = document.getElementById('dayOneContent');
+                const answers = results.day_one_answers || {};
+                let dayOneHtml = '';
+                Object.entries(answers).forEach(([key, value]) => {
+                    dayOneHtml += `
+                        <div class="bg-slate-50 rounded-xl p-6 border border-slate-100 mb-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-8 h-8 bg-nvidia-100 rounded-lg flex items-center justify-center text-nvidia-600 font-bold">
+                                    Q${key}
+                                </div>
+                                <h4 class="text-lg font-semibold text-slate-900">Day-One Question ${key}</h4>
+                            </div>
+                            <div class="markdown-content prose prose-slate max-w-none">${value}</div>
+                        </div>
+                    `;
+                });
+                dayOneContent.innerHTML = dayOneHtml || '<p class="text-slate-500">No day-one answers available.</p>';
+
+                // Populate CODEBASE.md
+                const codebaseContent = document.getElementById('codebaseContent');
+                if (results.artifacts && results.artifacts['CODEBASE.md']) {
+                    codebaseContent.innerHTML = '<pre class="markdown-content code-block whitespace-pre-wrap break-words p-4 bg-slate-50 rounded-lg border border-slate-200">' + escapeHtml(results.artifacts['CODEBASE.md']) + '</pre>';
+                } else {
+                    codebaseContent.innerHTML = '<p class="text-slate-500">No CODEBASE.md available.</p>';
+                }
+
+                // Populate Onboarding Brief
+                const onboardingContent = document.getElementById('onboardingContent');
+                if (results.artifacts && results.artifacts['onboarding_brief.md']) {
+                    onboardingContent.innerHTML = '<pre class="markdown-content code-block whitespace-pre-wrap break-words p-4 bg-slate-50 rounded-lg border border-slate-200">' + escapeHtml(results.artifacts['onboarding_brief.md']) + '</pre>';
+                } else {
+                    onboardingContent.innerHTML = '<p class="text-slate-500">No onboarding brief available.</p>';
+                }
+
+                // Populate Module Graph
+                const moduleGraphContainer = document.getElementById('moduleGraphContainer');
+                const moduleGraphJsonView = document.getElementById('moduleGraphJsonView');
+                if (results.artifacts && results.artifacts['module_graph.json']) {
+                    const mg = results.artifacts['module_graph.json'];
+                    renderMermaidGraph('moduleGraphContainer', 'moduleGraphJsonView', mg, 'module-graph');
+                } else {
+                    moduleGraphContainer.innerHTML = '<div class="text-slate-500 text-sm">No module graph available.</div>';
+                }
+
+                // Populate Lineage Graph
+                const lineageGraphContainer = document.getElementById('lineageGraphContainer');
+                const lineageGraphJsonView = document.getElementById('lineageGraphJsonView');
+                if (results.artifacts && results.artifacts['lineage_graph.json']) {
+                    const lg = results.artifacts['lineage_graph.json'];
+                    renderMermaidGraph('lineageGraphContainer', 'lineageGraphJsonView', lg, 'lineage-graph');
+                } else {
+                    lineageGraphContainer.innerHTML = '<div class="text-slate-500 text-sm">No lineage graph available.</div>';
+                }
+
+            } catch (err) {
+                console.error('Error loading results:', err);
+            }
+        }
+
+        // Escape HTML for safe plain-text rendering
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Download a graph JSON artifact as a file
+        function downloadGraphJson(artifactKey, filename) {
+            fetch(`/api/results/${currentJobId}`)
+                .then(r => r.json())
+                .then(results => {
+                    const data = results.artifacts && results.artifacts[artifactKey];
+                    if (!data) {
+                        alert('No graph data available.');
+                        return;
+                    }
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                })
+                .catch(err => {
+                    console.error('Download error:', err);
+                    alert('Failed to download graph JSON.');
+                });
+        }
+
+        // Render a graph artifact as a Mermaid diagram with a JSON toggle
+        function renderMermaidGraph(containerId, jsonViewId, graphData, graphType) {
+            const container = document.getElementById(containerId);
+            const jsonView = document.getElementById(jsonViewId);
+
+            // Always populate the raw JSON view (hidden by default)
+            jsonView.textContent = JSON.stringify(graphData, null, 2);
+
+            try {
+                let mermaid = '';
+                if (graphType === 'module-graph') {
+                    mermaid = buildModuleGraphMermaid(graphData);
+                } else {
+                    mermaid = buildLineageGraphMermaid(graphData);
+                }
+
+                container.innerHTML = '<div class="mermaid">' + mermaid + '</div>';
+                mermaid.init(undefined, container.querySelector('.mermaid'));
+            } catch (err) {
+                console.error('Mermaid render error:', err);
+                container.innerHTML = '<div class="text-red-500 text-sm p-4">Failed to render graph. Raw JSON below.</div>' +
+                    '<div class="json-viewer mt-4">' + escapeHtml(JSON.stringify(graphData, null, 2)) + '</div>';
+            }
+        }
+
+        function buildModuleGraphMermaid(data) {
+            const nodes = data.nodes || [];
+            const edges = data.edges || [];
+            let lines = ['graph TD', '    classDef default fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#1e293b,font-size:12px'];
+            lines.push('    classDef critical fill:#fecaca,stroke:#dc2626,stroke-width:2px,color:#991b1b,font-size:12px');
+            lines.push('    classDef dead fill:#f1f5f9,stroke:#94a3b8,stroke-width:2px,color:#64748b,font-size:12px,stroke-dasharray: 5 5');
+
+            const nodeIds = new Set();
+            nodes.forEach(n => {
+                const id = sanitizeId(n.id || n.name || 'node');
+                nodeIds.add(id);
+                const label = escapeMermaidLabel(n.id || n.name || 'node');
+                const domain = n.domain_cluster || '';
+                const isDead = n.is_dead_code_candidate ? 'dead' : '';
+                const isCritical = domain === 'critical_path' ? 'critical' : '';
+                const cls = [isDead, isCritical].filter(Boolean).join(' ');
+                lines.push(`    ${id}("${label}")${cls ? ':::' + cls : ''}`);
+            });
+
+            edges.forEach(e => {
+                const src = sanitizeId(e.source || '');
+                const tgt = sanitizeId(e.target || '');
+                if (nodeIds.has(src) && nodeIds.has(tgt)) {
+                    lines.push(`    ${src} --> ${tgt}`);
+                }
+            });
+
+            return lines.join('\n');
+        }
+
+        function buildLineageGraphMermaid(data) {
+            const nodes = data.nodes || [];
+            const edges = data.edges || [];
+            let lines = ['graph LR', '    classDef default fill:#f0f9ff,stroke:#0ea5e9,stroke-width:2px,color:#0c4a6e,font-size:12px'];
+            lines.push('    classDef dataset fill:#dbeafe,stroke:#0284c7,stroke-width:2px,color:#0369a1,font-size:12px');
+            lines.push('    classDef transform fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#9d174d,font-size:12px');
+
+            const nodeIds = new Set();
+            nodes.forEach(n => {
+                const id = sanitizeId(n.id || n.name || 'node');
+                nodeIds.add(id);
+                const label = escapeMermaidLabel(n.id || n.name || 'node');
+                const type = n.type || '';
+                const cls = type === 'transformation' ? 'transform' : 'dataset';
+                lines.push(`    ${id}("${label}"):::${cls}`);
+            });
+
+            edges.forEach(e => {
+                const src = sanitizeId(e.source || '');
+                const tgt = sanitizeId(e.target || '');
+                if (nodeIds.has(src) && nodeIds.has(tgt)) {
+                    const label = e.type ? ` |${escapeMermaidLabel(e.type)}|` : '';
+                    lines.push(`    ${src} -->${label} ${tgt}`);
+                }
+            });
+
+            return lines.join('\n');
+        }
+
+        function sanitizeId(id) {
+            return String(id || '').replace(/[^a-zA-Z0-9_]/g, '_').replace(/^(\d)/, 'n_$1') || 'node';
+        }
+
+        function escapeMermaidLabel(text) {
+            return String(text || '').replace(/"/g, '\\"').replace(/\n/g, ' ');
+        }
+    </script>
+</body>
+</html>
